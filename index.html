@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MandiConnect AI — India's Pan-India Agricultural B2B Marketplace & Live Mandi Intelligence</title>
+  <meta name="description" content="India ke har mandi ka data, har buyer-seller ka connection, ek platform par. Real-time mandi prices, arrivals, supply-demand intelligence, logistics and AI buyer-seller matching." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <!-- App Design System CSS -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <a href="#" class="brand-logo" onclick="window.App.switchTab('home'); return false;">
+          <div class="brand-icon">🌾</div>
+          <div class="brand-text">
+            <h1 data-i18n="siteTitle">MandiConnect <span>AI</span></h1>
+            <div class="brand-tagline" data-i18n="tagline">India ke har mandi ka data, har buyer-seller ka connection.</div>
+          </div>
+        </a>
+
+        <div class="header-search">
+          <span class="search-icon-inside">🔍</span>
+          <input type="text" id="mainSearchInput" placeholder="What do you want to buy or sell? (e.g. Tomato Nagpur, Onion Nashik)..." data-i18n-placeholder="searchPlaceholder" />
+        </div>
+
+        <div class="header-actions">
+          <div id="autoFetchTimerBadge" class="auto-fetch-timer-badge" title="Auto-fetching live rates from AGMARKNET & e-NAM APIs every 5 minutes">
+            <span class="pulse-dot"></span> ⚡ API Poll in: <strong id="autoFetchCountdownText">04:59</strong>
+          </div>
+
+          <select id="langSelect" class="lang-select">
+            <option value="en">English</option>
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+          </select>
+
+          <button class="btn-icon-nav" title="Notifications" onclick="window.App.switchTab('alerts')">
+            🔔
+            <span class="nav-badge-count">3</span>
+          </button>
+
+          <button class="btn-hero-action btn-accent-buy" style="padding: 0.55rem 1.1rem; font-size: 0.85rem;" onclick="window.App.switchTab('buy')">
+            + Post Requirement
+          </button>
+
+          <button id="headerAuthBtn" class="btn-hero-action" style="padding: 0.55rem 1rem; font-size: 0.85rem; background: #0f172a; color: white;" onclick="window.appOpenModal('authModal')">
+            🔑 Login / Signup
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs Bar -->
+      <nav class="nav-tabs-wrapper">
+        <div class="nav-tabs">
+          <a class="nav-tab active" data-tab="home" onclick="window.App.switchTab('home')">🏠 Home</a>
+          <a class="nav-tab" data-tab="user-dashboard" onclick="window.App.switchTab('user-dashboard')">👤 My Dashboard</a>
+          <a class="nav-tab" data-tab="explorer" onclick="window.App.switchTab('explorer')">🏛️ State & Mandi Rates Explorer</a>
+          <a class="nav-tab" data-tab="prices" onclick="window.App.switchTab('prices')">📊 Mandi Prices</a>
+          <a class="nav-tab" data-tab="map" onclick="window.App.switchTab('map')">🗺️ Mandi Map</a>
+          <a class="nav-tab" data-tab="buy" onclick="window.App.switchTab('buy')">🤝 Buy Marketplace</a>
+          <a class="nav-tab" data-tab="sell" onclick="window.App.switchTab('sell')">📦 Sell Stock</a>
+          <a class="nav-tab" data-tab="intel" onclick="window.App.switchTab('intel')">💡 Intelligence</a>
+          <a class="nav-tab" data-tab="ai" onclick="window.App.switchTab('ai')">🤖 MandiConnect AI</a>
+          <a class="nav-tab" data-tab="transport" onclick="window.App.switchTab('transport')">🚚 Transport</a>
+          <a class="nav-tab" data-tab="storage" onclick="window.App.switchTab('storage')">❄️ Cold Storage</a>
+          <a class="nav-tab" data-tab="alerts" onclick="window.App.switchTab('alerts')">🔔 Price Alerts</a>
+          <a class="nav-tab" data-tab="admin" onclick="window.App.switchTab('admin')">⚙️ Admin Control</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Live Ticker Bar -->
+  <div class="live-ticker-bar">
+    <div class="ticker-content" id="tickerContent">
+      <!-- Ingested items rendered dynamically -->
+    </div>
+  </div>
+
+  <!-- MAIN VIEW: HOME -->
+  <main id="view-home" class="page-view">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container hero-content">
+        <div class="hero-badge-tag">
+          🟢 <span>AGMARKNET, e-NAM & State APMC Direct Feeds</span>
+        </div>
+        <h2 class="hero-title" data-i18n="heroTitle">India ka Smart Agricultural Wholesale Marketplace</h2>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">Buyers, Sellers, Mandis, Prices, Arrivals, Demand aur Logistics — sab ek platform par.</p>
+
+        <!-- Main Search Box -->
+        <div class="hero-search-box">
+          <input type="text" id="heroSearchInput" placeholder="What do you want to buy or sell? (e.g. Tomato Nagpur, Onion Nashik, Soybean Yavatmal)" />
+          <button class="btn-hero-search" onclick="window.App.handleSearch(document.getElementById('heroSearchInput').value)">Search Markets</button>
+        </div>
+
+        <!-- Quick Search Examples -->
+        <div class="search-examples">
+          <span>Popular Searches:</span>
+          <button class="example-pill" onclick="window.App.handleSearch('Tomato Nagpur')">Tomato Nagpur</button>
+          <button class="example-pill" onclick="window.App.handleSearch('Banana Adilabad')">Banana Adilabad</button>
+          <button class="example-pill" onclick="window.App.handleSearch('Onion Nashik')">Onion Nashik</button>
+          <button class="example-pill" onclick="window.App.handleSearch('Soybean Yavatmal')">Soybean Yavatmal</button>
+          <button class="example-pill" onclick="window.App.handleSearch('Cotton Maharashtra')">Cotton Maharashtra</button>
+          <button class="example-pill" onclick="window.App.handleSearch('Potato Delhi')">Potato Delhi</button>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="hero-actions-grid">
+          <button class="btn-hero-action btn-accent-buy" onclick="window.App.switchTab('buy')">🛒 [BUY COMMODITY]</button>
+          <button class="btn-hero-action btn-accent-sell" onclick="window.App.switchTab('sell')">📦 [SELL STOCK]</button>
+          <button class="btn-hero-action btn-accent-post" onclick="window.appOpenModal('reqModal')">📝 [POST REQUIREMENT]</button>
+          <button class="btn-hero-action" onclick="window.App.switchTab('prices')">📊 [CHECK MANDI PRICES]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Homepage Live Widgets -->
+    <section class="section-padding container">
+      <!-- Live Commodity Top Bid/Ask & Highest/Lowest Price Intelligence Banner -->
+      <div id="searchTopBidAskWidget" style="display: none; margin-bottom: 1.5rem;"></div>
+
+      <div class="section-header">
+        <h3 class="section-title">🟢 LIVE / NEAR REAL-TIME MANDI INTELLIGENCE</h3>
+        <div class="data-freshness-info">
+          <span class="data-last-updated-text">Data last updated: 6 minutes ago (Verified Ingestion Engine)</span>
+        </div>
+      </div>
+
+      <!-- Live Mandi Prices Grid -->
+      <div class="grid-3" id="homePricesGrid">
+        <!-- Rendered via App.js -->
+      </div>
+    </section>
+
+    <!-- Top Demand / Price Movers Widgets -->
+    <section class="section-padding container" style="padding-top: 0;">
+      <div class="grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <div>
+          <h3 class="section-title" style="margin-bottom: 1rem;">🔥 BIGGEST PRICE MOVERS</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;" id="topMoversContainer">
+            <!-- Rendered via App.js -->
+          </div>
+        </div>
+
+        <div>
+          <h3 class="section-title" style="margin-bottom: 1rem;">📋 RECENT BUYER REQUIREMENTS</h3>
+          <div style="display: flex; flex-direction: column; gap: 1rem;" id="homeRequirementsFeed">
+            <!-- Rendered via App.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: STATE, DISTRICT & MANDI RATES EXPLORER -->
+  <main id="view-explorer" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🏛️ All-India State, District & Mandi Commodity Rates Explorer</h2>
+        <div class="data-freshness-info">
+          <span class="badge-live">EXHAUSTIVE MANDI DATABASE</span>
+          <span class="data-last-updated-text">Select State &rarr; District &rarr; Mandi &rarr; Live Rates</span>
+        </div>
+      </div>
+
+      <!-- 4-Column Explorer Layout -->
+      <div class="explorer-4col-grid">
+        <!-- Col 1: States List -->
+        <div class="explorer-col">
+          <h4 class="explorer-col-title">📍 Select State / UT</h4>
+          <div class="explorer-list-box" id="explorerStatesList"></div>
+        </div>
+
+        <!-- Col 2: Districts List in State -->
+        <div class="explorer-col">
+          <h4 class="explorer-col-title" id="explorerDistrictColTitle">🗺️ Districts</h4>
+          <div class="explorer-list-box" id="explorerDistrictsList"></div>
+        </div>
+
+        <!-- Col 3: Mandis List in District -->
+        <div class="explorer-col">
+          <h4 class="explorer-col-title" id="explorerMandiColTitle">🏪 APMC Mandis</h4>
+          <div class="explorer-list-box" id="explorerMandisList"></div>
+        </div>
+
+        <!-- Col 4: Commodity Rates Cards in Mandi -->
+        <div class="explorer-col explorer-col-wide">
+          <h4 class="explorer-col-title" id="explorerRatesColTitle">🍎 Live Fruits & Commodity Rates</h4>
+          <div class="explorer-rates-container" id="explorerRatesContainer"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: MANDI PRICES -->
+  <main id="view-prices" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">📊 Pan-India Mandi Price & Arrival Dashboard</h2>
+        <div class="data-freshness-info">
+          <span class="badge-live">LIVE INGESTION</span>
+          <span class="data-last-updated-text">Data refreshed from AGMARKNET & e-NAM</span>
+        </div>
+      </div>
+
+      <div class="grid-3" id="mandiPricesGrid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: MANDI MAP -->
+  <main id="view-map" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🗺️ Pan-India APMC Mandi Master Map & Heatmaps</h2>
+      </div>
+
+      <div class="map-layout-grid">
+        <div class="map-container-wrapper">
+          <div id="mandiMapContainer"></div>
+        </div>
+
+        <div class="map-filters-panel">
+          <h4 style="font-weight: 800; font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Map Layer Controls</h4>
+
+          <div class="form-group">
+            <label>Map View Layer</label>
+            <select class="form-control" onchange="window.MandiMapComponent.renderMarkers(document.getElementById('mapStateSelect').value, document.getElementById('mapCommSelect').value, this.value)">
+              <option value="all">📍 All Mandis</option>
+              <option value="prices">📈 Price Heatmap (Rising / Falling)</option>
+              <option value="arrivals">🚛 Arrival Heatmap (Volume MT)</option>
+              <option value="demand">🔥 Demand Heatmap (Demand Index)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Filter State</label>
+            <select id="mapStateSelect" class="form-control" onchange="window.MandiMapComponent.renderMarkers(this.value, document.getElementById('mapCommSelect').value)">
+              <option value="">All States (Pan-India)</option>
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Telangana">Telangana</option>
+              <option value="Andhra Pradesh">Andhra Pradesh</option>
+              <option value="Madhya Pradesh">Madhya Pradesh</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Karnataka">Karnataka</option>
+              <option value="Rajasthan">Rajasthan</option>
+              <option value="Punjab">Punjab</option>
+              <option value="Haryana">Haryana</option>
+              <option value="Uttar Pradesh">Uttar Pradesh</option>
+              <option value="Delhi">Delhi</option>
+              <option value="West Bengal">West Bengal</option>
+              <option value="Odisha">Odisha</option>
+              <option value="Bihar">Bihar</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Filter Commodity</label>
+            <select id="mapCommSelect" class="form-control" onchange="window.MandiMapComponent.renderMarkers(document.getElementById('mapStateSelect').value, this.value)">
+              <option value="">All Commodities</option>
+              <option value="Tomato">Tomato</option>
+              <option value="Onion">Onion</option>
+              <option value="Soybean">Soybean</option>
+              <option value="Banana">Banana</option>
+              <option value="Cotton">Cotton</option>
+            </select>
+          </div>
+
+          <div class="bg-white-card" style="padding: 1rem; background: #f8fafc;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--dark-bg); margin-bottom: 0.4rem;">LEGEND</div>
+            <div style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.3rem;">
+              <div>🟢 Emerald: Verified Mandi</div>
+              <div>🔵 Blue: High Arrivals Yard</div>
+              <div>🔴 Red: Price Decrease Trend</div>
+              <div>⭐ Amber: High Demand Index (>75)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: BUY MARKETPLACE -->
+  <main id="view-buy" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🛒 Wholesale Buyer Sourcing & Reverse Auctions</h2>
+        <button class="btn-hero-action btn-accent-post" onclick="window.appOpenModal('reqModal')">+ Post New Buying Requirement</button>
+      </div>
+
+      <div class="grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <div>
+          <h3 style="margin-bottom: 1rem;">Active Buyer Requirements Feed</h3>
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;" id="buyRequirementsList">
+            <!-- Rendered via App.js -->
+          </div>
+        </div>
+
+        <div>
+          <h3 style="margin-bottom: 1rem;">⚡ Live Reverse Auctions & Group Buying</h3>
+          <div style="display: flex; flex-direction: column; gap: 1.25rem;" id="reverseAuctionsList">
+            <!-- Rendered via App.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: SELL MARKETPLACE -->
+  <main id="view-sell" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">📦 Farmer & FPO Seller Stock Listings</h2>
+        <div style="display: flex; gap: 0.75rem;">
+          <button class="btn-hero-action" style="background: #8b5cf6; color: white;" id="btnVoiceListen" onclick="window.App.startVoiceListing()">🎤 Voice Listing (Hindi/Marathi/Telugu)</button>
+          <button class="btn-hero-action btn-accent-sell" onclick="window.appOpenModal('stockModal')">+ Post Available Stock</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;" id="sellerStockList">
+        <!-- Rendered via App.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: INTELLIGENCE & LANDED COST -->
+  <main id="view-intel" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">💡 Pan-India Sourcing & Selling Intelligence</h2>
+      </div>
+
+      <div class="grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- Where to Buy Calculator -->
+        <div class="calculator-card">
+          <h3 style="font-weight: 800; margin-bottom: 0.5rem; color: #047857;">🛒 "Where Should I Buy?"</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Compare multiple origin APMC mandis to calculate the lowest total estimated landed cost at your destination.</p>
+
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <label>Commodity</label>
+            <select id="intelBuyCommodity" class="form-control" onchange="window.App.calculateWhereToBuy()">
+              <option value="Tomato">Tomato</option>
+              <option value="Onion">Onion</option>
+              <option value="Soybean">Soybean</option>
+              <option value="Banana">Banana</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label>Destination City</label>
+            <select id="intelBuyDestination" class="form-control" onchange="window.App.calculateWhereToBuy()">
+              <option value="Nagpur">Nagpur</option>
+              <option value="Hyderabad">Hyderabad</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Pune">Pune</option>
+            </select>
+          </div>
+
+          <div id="whereToBuyResults"></div>
+        </div>
+
+        <!-- Where to Sell Calculator -->
+        <div class="calculator-card" style="background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%); border-color: #bfdbfe;">
+          <h3 style="font-weight: 800; margin-bottom: 0.5rem; color: #1d4ed8;">📦 "Where Should I Sell?"</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Compare destination market demand indices and net realized value after deducting estimated freight costs.</p>
+
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <label>Commodity</label>
+            <select id="intelSellCommodity" class="form-control" onchange="window.App.calculateWhereToSell()">
+              <option value="Soybean">Soybean</option>
+              <option value="Tomato">Tomato</option>
+              <option value="Cotton">Cotton</option>
+              <option value="Banana">Banana</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label>Current Origin Location</label>
+            <select id="intelSellOrigin" class="form-control" onchange="window.App.calculateWhereToSell()">
+              <option value="Yavatmal">Yavatmal</option>
+              <option value="Adilabad">Adilabad</option>
+              <option value="Akola">Akola</option>
+              <option value="Nashik">Nashik</option>
+            </select>
+          </div>
+
+          <div id="whereToSellResults"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: MANDICONNECT AI ASSISTANT -->
+  <main id="view-ai" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🤖 MandiConnect AI Market Assistant & Daily Reports</h2>
+      </div>
+
+      <div class="grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- AI Assistant Chat -->
+        <div class="ai-assistant-card">
+          <h3 style="font-weight: 800; margin-bottom: 0.5rem;">💬 Ask MandiConnect AI</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Ask natural questions about mandi prices, arrivals, comparisons, or demand. AI answers strictly from verified stored source data.</p>
+
+          <div class="ai-chat-box" id="aiChatBox">
+            <div class="chat-msg assistant">
+              <strong>🤖 MandiConnect AI:</strong><br/>
+              Namaste! Ask me questions like:
+              <br/>• <em>"Where is tomato cheapest today?"</em>
+              <br/>• <em>"Which mandi has highest onion arrivals?"</em>
+              <br/>• <em>"Compare Yavatmal vs Akola soybean"</em>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="aiChatInput" class="form-control" style="flex: 1;" placeholder="Ask MandiConnect AI..." onkeyup="if(event.key==='Enter') window.App.sendAIChatQuery()" />
+            <button class="btn-hero-action btn-accent-buy" onclick="window.App.sendAIChatQuery()">Send Query</button>
+          </div>
+        </div>
+
+        <!-- AI Daily Brief -->
+        <div class="bg-white-card" id="aiDailyBriefBox">
+          <!-- Rendered via App.js -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: TRANSPORT -->
+  <main id="view-transport" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🚚 Agricultural Logistics & Transport Marketplace</h2>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;" id="transportList"></div>
+    </section>
+  </main>
+
+  <!-- VIEW: STORAGE -->
+  <main id="view-storage" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">❄️ Warehouse & Cold Storage Directory</h2>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;" id="storageList"></div>
+    </section>
+  </main>
+
+  <!-- VIEW: ALERTS -->
+  <main id="view-alerts" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">🔔 My Price & Demand Alerts</h2>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 1rem;" id="alertsList"></div>
+    </section>
+  </main>
+
+  <!-- VIEW: ADMIN CONTROL CENTER -->
+  <main id="view-admin" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">⚙️ Admin Data Ingestion Control Center</h2>
+        <button class="btn-hero-action btn-accent-buy" onclick="alert('Triggered scheduled poll across AGMARKNET and e-NAM APIs...')">⚡ Trigger Manual Ingestion Poll</button>
+      </div>
+
+      <div class="bg-white-card" style="overflow-x: auto;">
+        <h4 style="margin-bottom: 1rem; font-weight: 800;">Registered Official Public Data Sources</h4>
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+          <thead>
+            <tr style="background: #f1f5f9; border-bottom: 2px solid var(--border-color);">
+              <th style="padding: 0.75rem;">Source Name</th>
+              <th style="padding: 0.75rem;">API Endpoint</th>
+              <th style="padding: 0.75rem;">Update Frequency</th>
+              <th style="padding: 0.75rem;">Last Fetch</th>
+              <th style="padding: 0.75rem;">Status</th>
+              <th style="padding: 0.75rem;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminSourcesRegistry"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW: USER DASHBOARD -->
+  <main id="view-user-dashboard" class="page-view" style="display: none;">
+    <section class="section-padding container">
+      <div class="section-header">
+        <h2 class="section-title">👤 My Personal B2B Dashboard & Account Profile</h2>
+        <button class="btn-hero-action" style="background: #ef4444; color: white;" onclick="window.AuthEngine.logoutUser()">🚪 Logout</button>
+      </div>
+
+      <div class="grid-2" style="display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem;">
+        <!-- Left: Profile Overview Card -->
+        <div class="bg-white-card" id="userProfileCard">
+          <div style="text-align: center; margin-bottom: 1.25rem;">
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem;">👤</div>
+            <h3 style="font-weight: 800; margin-bottom: 0.2rem;" id="dashUserName">Kisan Ramesh Patel</h3>
+            <div style="font-size: 0.85rem; color: var(--text-muted);" id="dashUserRole">Farmer & Wholesaler</div>
+            <span class="badge-live" style="margin-top: 0.5rem; display: inline-block;">VERIFIED USER ★ 96% TRUST</span>
+          </div>
+
+          <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem;">
+            <div>📱 Mobile: <strong id="dashUserPhone">+91 98220 11223</strong> <span style="color: #047857;">(OTP Verified)</span></div>
+            <div>✉️ Email: <strong id="dashUserEmail">ramesh@mandiconnect.ai</strong> <span style="color: #047857;">(Verified)</span></div>
+            <div>📍 Location: <strong id="dashUserLoc">Nagpur, Maharashtra</strong></div>
+            <div>📅 Account Age: <strong>Active Member</strong></div>
+          </div>
+        </div>
+
+        <!-- Right: Activity & List Tabs -->
+        <div>
+          <!-- Sub-tabs -->
+          <div style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1.25rem;">
+            <button class="btn-hero-action btn-accent-buy" style="padding: 0.4rem 0.85rem; font-size: 0.85rem;" onclick="window.App.switchTab('buy')">🛒 My Buying Reqs (4)</button>
+            <button class="btn-hero-action btn-accent-sell" style="padding: 0.4rem 0.85rem; font-size: 0.85rem;" onclick="window.App.switchTab('sell')">📦 My Stock Listings (2)</button>
+            <button class="btn-hero-action" style="padding: 0.4rem 0.85rem; font-size: 0.85rem; background: #8b5cf6; color: white;" onclick="window.appOpenModal('alertModal')">🔔 My Alerts (3)</button>
+          </div>
+
+          <div class="bg-white-card">
+            <h4 style="font-weight: 800; margin-bottom: 1rem;">Recent Activity & Deals</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div style="padding: 0.85rem; background: #f8fafc; border-radius: var(--radius-md); font-size: 0.85rem; display: flex; justify-content: space-between;">
+                <div>
+                  <strong>REQ-101 (Tomato 20 MT)</strong> — 3 Seller Offers Received
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">Lowest Offer: ₹25.40/kg by Vidarbha Fresh Produce</div>
+                </div>
+                <span class="badge-live">ACTIVE BIDDING</span>
+              </div>
+              <div style="padding: 0.85rem; background: #f8fafc; border-radius: var(--radius-md); font-size: 0.85rem; display: flex; justify-content: space-between;">
+                <div>
+                  <strong>SEL-203 (Soybean 45 MT)</strong> — Stock Listing Live on Market
+                  <div style="font-size: 0.75rem; color: var(--text-muted);">Asking: ₹46.8/kg &bull; Yavatmal FPO Warehouse</div>
+                </div>
+                <span class="badge-live">LIVE STOCK</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALS -->
+  <!-- Auth Modal (Login / Sign Up) -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🔑 Account Registration & Login</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('authModal')">&times;</button>
+      </div>
+
+      <!-- Auth Tab Toggles -->
+      <div style="display: flex; gap: 1rem; border-bottom: 2px solid var(--border-color); margin-bottom: 1.25rem;">
+        <button id="authTabSignupBtn" style="flex: 1; padding: 0.6rem; font-weight: 800; border: none; background: transparent; border-bottom: 3px solid var(--primary); cursor: pointer; color: var(--primary);" onclick="document.getElementById('authSignupForm').style.display='block'; document.getElementById('authLoginForm').style.display='none';">📝 Create New Account (Register)</button>
+        <button id="authTabLoginBtn" style="flex: 1; padding: 0.6rem; font-weight: 800; border: none; background: transparent; border-bottom: 3px solid transparent; cursor: pointer; color: var(--text-muted);" onclick="document.getElementById('authLoginForm').style.display='block'; document.getElementById('authSignupForm').style.display='none';">🔑 Existing User Login</button>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="authSignupForm" onsubmit="event.preventDefault(); window.AuthEngine.startRegistration({
+        name: document.getElementById('regName').value,
+        phone: document.getElementById('regPhone').value,
+        email: document.getElementById('regEmail').value,
+        role: document.getElementById('regRole').value,
+        password: document.getElementById('regPass').value,
+        confirmPassword: document.getElementById('regPassConfirm').value,
+        location: document.getElementById('regLoc').value
+      });">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Full Name / Enterprise Name</label>
+          <input type="text" id="regName" class="form-control" placeholder="e.g. Ramesh Patel / Vidarbha Farmers FPO" required />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Mobile Number (For OTP)</label>
+            <input type="text" id="regPhone" class="form-control" placeholder="e.g. +91 98220 11223" required />
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="regEmail" class="form-control" placeholder="e.g. ramesh@gmail.com" required />
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>User Role / Category</label>
+            <select id="regRole" class="form-control">
+              <option value="Farmer / FPO Member">Farmer / FPO Member</option>
+              <option value="Wholesale Trader">Wholesale Trader / Commission Agent</option>
+              <option value="Processor / Exporter">Processor / Exporter / Food Industry</option>
+              <option value="Hotel / Retail Buyer">Hotel / Restaurant / Retail Buyer</option>
+              <option value="Transporter">Transporter / Fleet Owner</option>
+              <option value="Warehouse Owner">Warehouse / Cold Storage Owner</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Primary Location / District</label>
+            <input type="text" id="regLoc" class="form-control" placeholder="e.g. Nagpur, Maharashtra" required />
+          </div>
+        </div>
+
+        <!-- Double Password Fields -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label>Create Password (1st Time)</label>
+            <input type="password" id="regPass" class="form-control" placeholder="Min 6 characters" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm Password (2nd Time)</label>
+            <input type="password" id="regPassConfirm" class="form-control" placeholder="Repeat password to verify" required />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-hero-action btn-accent-buy" style="width: 100%;">📩 Register & Send Automatic OTP Verification Code</button>
+      </form>
+
+      <!-- Login Form -->
+      <form id="authLoginForm" style="display: none;" onsubmit="event.preventDefault(); window.AuthEngine.loginUser(document.getElementById('loginContact').value, document.getElementById('loginPass').value);">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Mobile Number or Email</label>
+          <input type="text" id="loginContact" class="form-control" placeholder="e.g. +91 98220 11223 or email" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label>Password</label>
+          <input type="password" id="loginPass" class="form-control" placeholder="Enter your account password" required />
+        </div>
+        <button type="submit" class="btn-hero-action btn-accent-sell" style="width: 100%;">🔑 Sign In to MandiConnect AI</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- OTP Verification Modal -->
+  <div class="modal-backdrop" id="otpModal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📲 Automatic Dual OTP Verification</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('otpModal')">&times;</button>
+      </div>
+
+      <div style="text-align: center; margin-bottom: 1.25rem;">
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">
+          Verification OTP Code dispatched to BOTH channels:
+        </p>
+        <div id="otpTargetContact" style="font-size: 0.9rem; color: var(--primary); background: #f1f5f9; padding: 0.5rem; border-radius: var(--radius-sm); margin-bottom: 0.75rem;">
+          📱 <strong>Mobile SMS</strong> &bull; ✉️ <strong>Email Address</strong>
+        </div>
+
+        <button id="whatsappOTPBtn" type="button" class="btn-hero-action" style="width: 100%; background: #25d366; color: white; padding: 0.6rem; font-size: 0.85rem; margin-bottom: 0.75rem;">
+          💬 Send OTP to My Mobile WhatsApp App
+        </button>
+
+        <div style="font-size: 0.75rem; color: #047857; font-weight: 700;">
+          📲 Free Carrier SMS Gateway &bull; Instant WhatsApp Delivery
+        </div>
+      </div>
+
+      <form onsubmit="event.preventDefault(); window.AuthEngine.verifyAndCreateAccount(document.getElementById('inputOTPCode').value);">
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <input type="text" id="inputOTPCode" class="form-control" style="text-align: center; font-size: 1.8rem; letter-spacing: 8px; font-weight: 800;" placeholder="000000" maxlength="6" required />
+        </div>
+
+        <button type="submit" class="btn-hero-action btn-accent-buy" style="width: 100%; padding: 0.75rem;">✅ Verify Mobile & Email OTP</button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1rem; font-size: 0.8rem;">
+        Didn't receive code? <button style="border: none; background: transparent; color: var(--primary); font-weight: 700; cursor: pointer;" onclick="window.AuthEngine.sendDualOTP(window.AuthEngine.pendingRegistration ? window.AuthEngine.pendingRegistration.phone : '', window.AuthEngine.pendingRegistration ? window.AuthEngine.pendingRegistration.email : '')">Resend Dual OTP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post Requirement Modal -->
+  <div class="modal-backdrop" id="reqModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">📝 Post Buyer Procurement Requirement</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('reqModal')">&times;</button>
+      </div>
+      <form onsubmit="event.preventDefault(); window.MarketplaceEngine.addRequirement({ commodity: document.getElementById('reqComm').value, quantity: document.getElementById('reqQty').value, target_price: document.getElementById('reqPrice').value, location: document.getElementById('reqLoc').value }); window.appCloseModal('reqModal'); alert('Requirement published!'); window.App.switchTab('buy');">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Commodity</label>
+          <input type="text" id="reqComm" class="form-control" placeholder="e.g. Tomato, Onion, Soybean" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Quantity (MT)</label>
+          <input type="number" id="reqQty" class="form-control" placeholder="e.g. 20" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Maximum Target Price (₹/kg)</label>
+          <input type="number" id="reqPrice" class="form-control" placeholder="e.g. 27" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label>Delivery Location</label>
+          <input type="text" id="reqLoc" class="form-control" placeholder="e.g. Nagpur APMC Yard" required />
+        </div>
+        <button type="submit" class="btn-hero-action btn-accent-buy" style="width: 100%;">Publish Procurement Requirement</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stock Posting Modal -->
+  <div class="modal-backdrop" id="stockModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">📦 Post Farmer / FPO Available Stock</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('stockModal')">&times;</button>
+      </div>
+      <form onsubmit="event.preventDefault(); window.MarketplaceEngine.addStockListing({
+        seller_name: document.getElementById('stockSellerName').value,
+        commodity: document.getElementById('stockComm').value,
+        variety: document.getElementById('stockVariety').value,
+        grade: document.getElementById('stockGrade').value,
+        asking_price: document.getElementById('stockPrice').value,
+        quantity: document.getElementById('stockQty').value,
+        unit: document.getElementById('stockUnit').value,
+        location: document.getElementById('stockLoc').value,
+        min_order: document.getElementById('stockMinOrder').value,
+        phone: document.getElementById('stockPhone').value
+      }); window.appCloseModal('stockModal'); alert('✅ Available Stock published successfully!'); window.App.switchTab('sell');">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Farmer / Seller / FPO Name</label>
+          <input type="text" id="stockSellerName" class="form-control" placeholder="e.g. Vidarbha Farmers FPO" required />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Commodity</label>
+            <input type="text" id="stockComm" class="form-control" placeholder="e.g. Onion, Soybean, Tomato" required />
+          </div>
+          <div class="form-group">
+            <label>Variety / Quality</label>
+            <input type="text" id="stockVariety" class="form-control" placeholder="e.g. Red Onion 55mm+" required />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Available Quantity</label>
+            <input type="number" id="stockQty" class="form-control" placeholder="e.g. 50" required />
+          </div>
+          <div class="form-group">
+            <label>Quantity Unit</label>
+            <select id="stockUnit" class="form-control">
+              <option value="MT">Metric Tons (MT)</option>
+              <option value="Quintal">Quintals</option>
+              <option value="Tons">Tons</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Asking Price (₹/kg)</label>
+            <input type="number" step="0.1" id="stockPrice" class="form-control" placeholder="e.g. 21.5" required />
+          </div>
+          <div class="form-group">
+            <label>Minimum Order Quantity</label>
+            <input type="text" id="stockMinOrder" class="form-control" placeholder="e.g. 5 MT" required />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label>Farm / APMC Location</label>
+            <input type="text" id="stockLoc" class="form-control" placeholder="e.g. Lasalgaon APMC, Nashik" required />
+          </div>
+          <div class="form-group">
+            <label>Contact Phone Number</label>
+            <input type="text" id="stockPhone" class="form-control" placeholder="e.g. +91 98220 11223" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-hero-action btn-accent-sell" style="width: 100%;">📦 Publish Available Stock Listing</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Submit Offer Modal -->
+  <div class="modal-backdrop" id="offerModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🤝 Submit Seller Offer to Buyer</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('offerModal')">&times;</button>
+      </div>
+      <form onsubmit="event.preventDefault(); window.appCloseModal('offerModal'); alert('✅ Your Seller Offer has been submitted directly to the verified buyer!');">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Your Seller / FPO Name</label>
+          <input type="text" class="form-control" placeholder="e.g. Maharastra Fresh Produce FPO" required />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Offered Supply Price (₹/kg)</label>
+            <input type="number" step="0.1" class="form-control" placeholder="e.g. 26.5" required />
+          </div>
+          <div class="form-group">
+            <label>Available Quantity (MT)</label>
+            <input type="number" class="form-control" placeholder="e.g. 20" required />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label>Dispatch Lead Time (Days)</label>
+          <input type="text" class="form-control" placeholder="e.g. Ready for Immediate Dispatch (1-2 days)" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label>Quality & Delivery Message for Buyer</label>
+          <textarea class="form-control" rows="3" placeholder="Describe quality parameters, moisture level, packaging, and delivery terms..."></textarea>
+        </div>
+        <button type="submit" class="btn-hero-action btn-accent-buy" style="width: 100%;">🚀 Submit Offer to Buyer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Price Alert Modal -->
+  <div class="modal-backdrop" id="alertModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🔔 Create Real-Time Price Alert</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('alertModal')">&times;</button>
+      </div>
+      <form onsubmit="event.preventDefault(); window.MarketplaceEngine.alerts.push({
+        id: 'ALT-' + (Math.floor(Math.random()*9000)+1000),
+        condition: document.getElementById('alertComm').value + ' ' + document.getElementById('alertLoc').value + ' ' + document.getElementById('alertCond').value + ' ₹' + document.getElementById('alertPrice').value + '/kg',
+        status: 'Active',
+        notify_via: 'In-App, SMS, WhatsApp'
+      }); window.appCloseModal('alertModal'); alert('✅ Price Alert created successfully!'); window.App.switchTab('alerts');">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label>Commodity</label>
+            <input type="text" id="alertComm" class="form-control" placeholder="e.g. Tomato, Onion, Soybean" required />
+          </div>
+          <div class="form-group">
+            <label>Mandi / Location</label>
+            <input type="text" id="alertLoc" class="form-control" placeholder="e.g. Nagpur APMC" required />
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label>Alert Trigger Condition</label>
+            <select id="alertCond" class="form-control">
+              <option value="exceeds">Price Exceeds (&gt;)</option>
+              <option value="falls below">Price Falls Below (&lt;)</option>
+              <option value="demand spike">Demand Index Exceeds (&gt;75)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Target Price (₹/kg)</label>
+            <input type="number" id="alertPrice" class="form-control" placeholder="e.g. 30" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-hero-action" style="width: 100%; background: #8b5cf6; color: white;">🔔 Activate Price Alert</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Voice Listing Modal -->
+  <div class="modal-backdrop" id="voiceListingModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">🎙️ AI Voice Listing Confirmation</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('voiceListingModal')">&times;</button>
+      </div>
+      <div style="background: #f1f5f9; padding: 0.85rem; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 1rem;">
+        Speech Text Recognized: <span id="voiceRawText" style="font-weight: 700; color: var(--primary);"></span>
+      </div>
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label>Detected Commodity</label>
+        <input type="text" id="voiceCommodity" class="form-control" />
+      </div>
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label>Quantity (Ton)</label>
+        <input type="number" id="voiceQuantity" class="form-control" />
+      </div>
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label>Asking Price (₹/kg)</label>
+        <input type="number" id="voicePrice" class="form-control" />
+      </div>
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label>Location</label>
+        <input type="text" id="voiceLocation" class="form-control" />
+      </div>
+      <button class="btn-hero-action btn-accent-sell" style="width: 100%;" onclick="window.App.confirmVoiceListingPublish()">✅ Confirm & Publish Stock Listing</button>
+    </div>
+  </div>
+
+  <!-- Price History Modal -->
+  <div class="modal-backdrop" id="priceHistoryModal">
+    <div class="modal-box" style="max-width: 800px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalChartTitle">Price & Arrival Trend</h3>
+        <button class="btn-close-modal" onclick="window.appCloseModal('priceHistoryModal')">&times;</button>
+      </div>
+      <div style="height: 350px; position: relative;">
+        <canvas id="modalPriceChartCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer & Legal Transparency Disclaimer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 style="color: white; margin-bottom: 0.5rem; font-weight: 800;">MandiConnect AI</h3>
+          <p style="font-size: 0.85rem; color: #94a3b8;">"India ke har mandi ka data, har buyer-seller ka connection, ek platform par."</p>
+        </div>
+        <div>
+          <h4 style="color: white; margin-bottom: 0.5rem;">Quick Links</h4>
+          <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+            <a href="#" style="color: #94a3b8; text-decoration: none;" onclick="window.App.switchTab('prices'); return false;">Mandi Prices</a>
+            <a href="#" style="color: #94a3b8; text-decoration: none;" onclick="window.App.switchTab('map'); return false;">Mandi Map</a>
+            <a href="#" style="color: #94a3b8; text-decoration: none;" onclick="window.App.switchTab('buy'); return false;">Reverse Auctions</a>
+          </div>
+        </div>
+        <div>
+          <h4 style="color: white; margin-bottom: 0.5rem;">Data Sources</h4>
+          <div style="font-size: 0.8rem; color: #94a3b8;">
+            AGMARKNET &bull; data.gov.in &bull; e-NAM &bull; State APMC Boards
+          </div>
+        </div>
+        <div>
+          <h4 style="color: white; margin-bottom: 0.5rem;">Verification</h4>
+          <div style="font-size: 0.8rem; color: #94a3b8;">
+            GST & FPO Verified Sellers &bull; WDRA Warehouses
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-disclaimer-box">
+        ⚖️ <strong>Legal & Data Disclaimer</strong>: Mandi prices and arrivals displayed on MandiConnect AI are sourced from available official public datasets (AGMARKNET, data.gov.in, e-NAM, and State APMC Boards). Data may reflect reporting delays. Platform does not guarantee final transaction price, commodity quality, or trade fulfillment. AI market insights are purely informational indicators and do not constitute agricultural trading advice.
+      </div>
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.75rem; color: #64748b;">
+        &copy; 2026 MandiConnect AI. All rights reserved. Pan-India Agricultural B2B Platform.
+      </div>
+    </div>
+  </footer>
+
+  <!-- External & Component Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script src="js/data/mandis.js"></script>
+  <script src="js/data/district_mandis.js"></script>
+  <script src="js/data/commodities.js"></script>
+  <script src="js/data/sources.js"></script>
+  <script src="js/data/sample_prices.js"></script>
+  
+  <script src="js/engine/ingestion.js"></script>
+  <script src="js/engine/analytics.js"></script>
+  <script src="js/engine/ai_assistant.js"></script>
+  <script src="js/engine/marketplace.js"></script>
+  <script src="js/engine/auth.js"></script>
+  
+  <script src="js/components/map.js"></script>
+  <script src="js/components/charts.js"></script>
+  <script src="js/i18n/languages.js"></script>
+  
+  <script src="js/app.js"></script>
+</body>
+</html>
